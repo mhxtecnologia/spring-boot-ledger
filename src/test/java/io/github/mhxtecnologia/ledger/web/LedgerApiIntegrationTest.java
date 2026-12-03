@@ -1,7 +1,6 @@
 package io.github.mhxtecnologia.ledger.web;
 
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -188,7 +187,7 @@ class LedgerApiIntegrationTest extends IntegrationTest {
                 .with(AUDITOR))
         .andExpect(jsonPath("$.items", hasSize(1)))
         .andExpect(jsonPath("$.items[0].balanceAfter").value(6))
-        .andExpect(jsonPath("$.nextCursor").value(nullValue()));
+        .andExpect(jsonPath("$.nextCursor").doesNotExist());
   }
 
   @Test
