@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
@@ -33,8 +32,9 @@ public class SecurityConfig {
   @Bean
   SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
     http
-        // API só de bearer token, sem cookie de sessão: não há CSRF a explorar.
-        .csrf(AbstractHttpConfigurer::disable)
+        // A API autentica só pelo cabeçalho Authorization, que o navegador nunca envia sozinho:
+        // nela não há CSRF a explorar. A proteção continua ligada para qualquer outra rota.
+        .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(auth ->
             auth.requestMatchers(

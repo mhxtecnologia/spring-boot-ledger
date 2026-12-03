@@ -22,14 +22,15 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   ResponseEntity<ProblemDetail> ledger(LedgerException e) {
     HttpStatus status =
         switch (e) {
-          case LedgerException.AccountNotFound ignored -> HttpStatus.NOT_FOUND;
-          case LedgerException.EntryNotFound ignored -> HttpStatus.NOT_FOUND;
-          case LedgerException.DuplicateAccountCode ignored -> HttpStatus.CONFLICT;
-          case LedgerException.AlreadyReversed ignored -> HttpStatus.CONFLICT;
-          case LedgerException.InvalidEntry ignored -> HttpStatus.UNPROCESSABLE_CONTENT;
-          case LedgerException.Unbalanced ignored -> HttpStatus.UNPROCESSABLE_CONTENT;
-          case LedgerException.CurrencyMismatch ignored -> HttpStatus.UNPROCESSABLE_CONTENT;
-          case LedgerException.InsufficientFunds ignored -> HttpStatus.UNPROCESSABLE_CONTENT;
+          case LedgerException.AccountNotFound _, LedgerException.EntryNotFound _ ->
+              HttpStatus.NOT_FOUND;
+          case LedgerException.DuplicateAccountCode _, LedgerException.AlreadyReversed _ ->
+              HttpStatus.CONFLICT;
+          case LedgerException.InvalidEntry _,
+              LedgerException.Unbalanced _,
+              LedgerException.CurrencyMismatch _,
+              LedgerException.InsufficientFunds _ ->
+              HttpStatus.UNPROCESSABLE_CONTENT;
         };
     return problem(status, e.code(), e.getMessage());
   }
@@ -46,7 +47,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   /** Perdeu a corrida mesmo depois de todas as tentativas: o cliente pode repetir com segurança. */
   @ExceptionHandler(ConcurrencyConflictException.class)
-  ResponseEntity<ProblemDetail> conflict(ConcurrencyConflictException e) {
+  ResponseEntity<ProblemDetail> conflict() {
     ProblemDetail body =
         detail(
             HttpStatus.CONFLICT,
@@ -58,7 +59,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   @ExceptionHandler(ArithmeticException.class)
-  ResponseEntity<ProblemDetail> overflow(ArithmeticException e) {
+  ResponseEntity<ProblemDetail> overflow() {
     return problem(
         HttpStatus.UNPROCESSABLE_CONTENT, "amount_overflow", "amounts exceed the supported range");
   }
