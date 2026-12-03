@@ -1,0 +1,53 @@
+# Configuração padrão. Tudo que muda por ambiente vem de variável de ambiente
+# (veja .env.example); os valores abaixo servem ao docker compose local.
+spring:
+  application:
+    name: spring-boot-ledger
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ledger}
+    username: ${DATABASE_USER:ledger}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 20
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+
+ledger:
+  security:
+    issuer: ${OIDC_ISSUER:http://localhost:8081/realms/ledger}
+    audience: ${OIDC_AUDIENCE:ledger-api}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/ledger/protocol/openid-connect/certs}
+  posting:
+    max-attempts: 8
+    base-delay: 5ms
+    max-delay: 200ms
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

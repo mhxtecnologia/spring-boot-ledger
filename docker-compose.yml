@@ -1,0 +1,75 @@
+# Ambiente completo com um comando: PostgreSQL, Keycloak (provedor OAuth 2.0) e a API.
+# Todas as portas escutam só em 127.0.0.1; as senhas padrão são de desenvolvimento.
+name: spring-boot-ledger
+
+services:
+  postgres:
+    image: postgres:18.4-alpine
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ledger-dev}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-dev}
+      # Emissor fixo: o token pedido pelo host e o validado pela API têm o mesmo "iss".
+      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./keycloak/ledger-realm.json:/opt/keycloak/data/import/ledger-realm.json:ro
+    ports:
+      - "127.0.0.1:8081:8080"
+    healthcheck:
+      # A imagem não tem curl: a checagem fala HTTP direto pelo /dev/tcp do bash.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/ledger
+      DATABASE_USER: ledger
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-ledger-dev}
+      OIDC_ISSUER: http://localhost:8081/realms/ledger
+      OIDC_AUDIENCE: ledger-api
+      OIDC_JWK_SET_URI: http://keycloak:8080/realms/ledger/protocol/openid-connect/certs
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health/readiness | grep -q UP"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+volumes:
+  pgdata:
