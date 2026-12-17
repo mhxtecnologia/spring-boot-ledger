@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Build em duas etapas: o JDK e o Gradle ficam na primeira; a imagem final só leva o JRE.
 
-FROM gradle:9.9.3-jdk25 AS build
+FROM gradle:9.9.4-jdk25 AS build
 WORKDIR /src
 COPY settings.gradle.kts build.gradle.kts ./
 COPY gradle ./gradle
